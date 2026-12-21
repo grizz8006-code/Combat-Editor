@@ -1,0 +1,10 @@
+{
+  "assemblies": [
+    "MeitouCombatEditor.dll"
+  ],
+  "apiVersion": 10,
+  "gameVersion": ">=0.42.0",
+  "id": "Meitou.CombatStyles",
+  "entry": "CombatStyles.Mod",
+  "version": "1.4.2"
+}

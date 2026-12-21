@@ -1,17 +1,30 @@
 # Meitou Combat Editor
 
-Customize melee attacks for each squad member, save fighting styles, and preview moves against a sparring partner in Kenshi.
+Choose which melee attacks each squad member can use, preview techniques against an equipped opponent, and adjust attack ranges in Kenshi.
 
-## Installation
+## Install
 
-1. Install Meitou Client 0.42.0 or later. The standard Kenshi executable cannot load this code mod.
-2. Download the full mod ZIP from [Releases](https://github.com/grizz8006-code/Combat-Editor/releases).
-3. Extract the Meitou Combat Editor folder into Kenshi\mods. Enable it after combat animation mods and compatibility patches. Disable any older Meitou Combat Styles installation.
+1. Open **Releases** on the repository page. Download the asset ending in **_Full.zip** for the version you want.
+2. Close Meitou. Extract the **Meitou Combat Editor** folder into **Kenshi/mods**. The .mod file should sit directly inside that folder.
+3. Enable the mod in Meitou Client and load it last, after animation packs, balance mods and compatibility patches.
 
-## Controls
+Requires Meitou Client 0.42.0 or newer with code mods enabled. The loader was tested on 0.43.1. Future API changes may affect compatibility. Vanilla Kenshi animations work without extra animation packs.
 
-Select a squad member and press **Alt + F7**. Filter by weapon or source, toggle attacks, or select Preview. Drag with the middle mouse button to rotate the view.
+**Upgrading from Meitou Combat Styles?** Copy styles.json to the new folder and disable the old copy. Both versions use the same internal ID. Back up your settings before updating.
 
-Attack toggles apply to the selected fighter. **Save for All** changes the range of that attack for everyone, including enemies. Opponent spacing is an estimate.
+## Play
 
-Back up styles.json before updating. Keep this personal settings file out of public uploads.
+Select a squad member and press **Alt + F7**. Click another portrait to switch fighters.
+
+- Filter by weapon or source mod. Allow Filtered and Block Filtered affect all matching pages. Blocking every eligible move prevents normal melee attacks. Skill and weapon requirements still apply.
+- Save a named preset to copy personal attack exclusions between fighters.
+- Open Preview to play, pause, step or slow down a move. Drag with the middle mouse button to orbit. Toggle Opponent for a stationary copy in a vanilla fighting stance.
+- Edit Range changes the next melee selection for the selected fighter in steps of 0.5. Cancel or switch moves to discard the trial.
+
+**Save for All affects allies and enemies across saves.** To undo a global edit, choose Reset in the range editor and then Save for All. Reset Fighter clears personal overrides and exclusions only.
+
+Settings live in styles.json beside the DLL. Characters with matching IDs across saves share personal settings. Imports can change those IDs. Opponent spacing is approximate, and some equipment or custom bodies may render differently from gameplay.
+
+## Development
+
+See [Build and test](docs/BUILD.md), [Release checklist](docs/RELEASE.md) and [Change history](CHANGELOG.md). The source package excludes game assets, client assemblies, saved preferences and compiled releases.
