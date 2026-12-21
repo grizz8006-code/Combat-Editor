@@ -60,8 +60,23 @@ public sealed class Mod:IMod,IUiExtension {
   c.AddKeyAction("styles","Meitou Combat Editor",_=>Toggle(),new[]{Binding.Of(Key.F7).With(KeyModifiers.Alt)});
   c.Log("Meitou Combat Editor ready, "+entries.Length+" attack records. Alt+F7");
  }
+ static volatile bool punchFix;
+ bool displayedFix;
+ static void SyncFix(CombatSystem __instance)=>punchFix=__instance.PunchReachFix;
+
+ // Mirror CombatSystem.PunchReachFix. Mixed techniques use the unarmed flag too.
+ internal static float Effective(CombatTechnique t,float d,bool fix){
+   return fix && !t.IsBlock && !t.IsDodge && (t.Kinds & WeaponKinds.Unarmed)!=0
+      && d<0 && d> -100 ? -d : d;
+ }
+ float DefaultRange=>Effective(watching.T,watching.T.AttackDistance,punchFix);
+ void RefreshRange(){
+   if(watching!=null && displayedFix!=punchFix)CancelTrial();
+ }
  public static void Hook(){
   var h=new Harmony("meitou.combatstyles.attack");
+  var setter=AccessTools.PropertySetter(typeof(CombatSystem),nameof(CombatSystem.PunchReachFix));
+  if(Harmony.GetPatchInfo(setter)?.Owners.Contains(h.Id)!=true)h.Patch(setter,postfix:new HarmonyMethod(typeof(Mod),nameof(SyncFix)));
   var method=AccessTools.Method(typeof(CombatSystem),"StartAttack");
   if(method.GetParameters()[3].ParameterType!=typeof(CharacterCold))throw new InvalidOperationException("Attack signature changed");
   if(Harmony.GetPatchInfo(method)?.Owners.Contains(h.Id)!=true)h.Patch(method,transpiler:new HarmonyMethod(typeof(Mod),nameof(Rewrite)));
@@ -72,13 +87,18 @@ public sealed class Mod:IMod,IUiExtension {
   foreach(var op in il){
    if(op.Calls(chooser)){
      count++;yield return new CodeInstruction(OpCodes.Ldarg_S,(byte)4).MoveLabelsFrom(op);
-     yield return CodeInstruction.Call(typeof(Mod),nameof(Pick));
+     yield return new CodeInstruction(OpCodes.Ldarg_0);
+     yield return CodeInstruction.Call(typeof(Mod),nameof(PickLive));
    }else yield return op;
   }
   if(count!=1)throw new InvalidOperationException("Unexpected attack selection count");
  }
+ static int PickLive(IReadOnlyList<CombatTechnique> all,in AttackQuery q,float roll,out float reach,CharacterCold actor,CombatSystem system){
+   punchFix=system.PunchReachFix;
+   return Pick(all,in q,roll,out reach,actor);
+ }
  public static int Pick(IReadOnlyList<CombatTechnique> all,in AttackQuery q,float roll,out float reach,CharacterCold actor){
-  var map=filters;var edits=ranges;var live=trial;
+  bool fix=punchFix;var map=filters;var edits=ranges;var live=trial;
   if(edits.ContainsKey(Global)||(actor!=null&&actor.IsPlayer&&!actor.LastingId.IsNone)){
    var key=actor!=null&&actor.IsPlayer&&!actor.LastingId.IsNone?Identity(actor.LastingId,actor.RecordId):"";
    edits.TryGetValue(Global,out var shared);
@@ -94,6 +114,7 @@ public sealed class Mod:IMod,IUiExtension {
       if(live?.Move==id){if(live.Original)continue;d=live.Distance;}
       else if((shared==null||!shared.TryGetValue(id,out d))&&(local==null||!local.TryGetValue(id,out d)))continue;
       if(!float.IsFinite(d)||d< -100||d>100||t.AttackDistance< -100)continue;
+      d=Effective(t,d,fix);
       copy??=all.ToArray();
       copy[i]=t with {AttackDistance=d,AttackDistanceMinVsStatic=Math.Min(t.AttackDistanceMinVsStatic,Math.Max(0,d))};
     }
@@ -113,6 +134,7 @@ public sealed class Mod:IMod,IUiExtension {
  public void Toggle(){Leave();open=!open;page=0;if(open){selected="";team=Array.Empty<Member>();}}
  void Frame(ModFrame f){
   if(!open)return;
+  RefreshRange();
   if(f.TitleOpen){Leave();open=false;return;}
   var players=f.Snapshot?.Characters;
   var a=players?.FirstOrDefault(x=>x.IsPlayer&&x.FirstSelected&&f.Selected.Contains(x.Id))
@@ -142,11 +164,11 @@ public sealed class Mod:IMod,IUiExtension {
  float distance;
  string notice="";
  void CancelTrial(){
-   trial=null;editing=false;notice="";
+   trial=null;editing=false;notice="";displayedFix=punchFix;
    if(watching!=null){
-     distance=watching.T.AttackDistance;
-     if(data.Ranges.TryGetValue(Global,out var shared)&&shared.TryGetValue(watching.R.StringId,out var globalDistance))distance=globalDistance;
-     else if(data.Ranges.TryGetValue(selected,out var map)&&map.TryGetValue(watching.R.StringId,out float d))distance=d;
+     distance=DefaultRange;
+     if(data.Ranges.TryGetValue(Global,out var shared)&&shared.TryGetValue(watching.R.StringId,out var globalDistance))distance=Effective(watching.T,globalDistance,punchFix);
+     else if(data.Ranges.TryGetValue(selected,out var map)&&map.TryGetValue(watching.R.StringId,out float d))distance=Effective(watching.T,d,punchFix);
    }
    UpdateTarget();
  }
@@ -154,6 +176,7 @@ public sealed class Mod:IMod,IUiExtension {
    if(Preview.Current is Preview p){p.Dummy=dummy;p.Distance=Math.Clamp(distance,-100,100);}
  }
  void RangeControl(string cmd){
+   RefreshRange();
    if(cmd=="dummy"){dummy=!dummy;UpdateTarget();return;}
    if(watching.T.AttackDistance< -100)return;
    if(cmd=="edit"){editing=true;dummy=true;notice="";UpdateTarget();return;}
@@ -164,7 +187,7 @@ public sealed class Mod:IMod,IUiExtension {
      var old=data.Ranges;
      data.Ranges=old.ToDictionary(x=>x.Key,x=>new Dictionary<string,float>(x.Value));
      foreach(var map in data.Ranges.Values)map.Remove(id);
-     if(distance!=watching.T.AttackDistance){
+     if(distance!=DefaultRange){
        if(!data.Ranges.TryGetValue(Global,out var changes))data.Ranges[Global]=changes=new();
        changes[id]=distance;
      }
@@ -175,10 +198,10 @@ public sealed class Mod:IMod,IUiExtension {
        Publish();notice="Save failed. Check folder permissions.";return;
      }     CancelTrial();notice="Saved for all fighters and NPCs";return;
    }
-   if(cmd=="default")distance=watching.T.AttackDistance;
-   else if(cmd=="minus"||cmd=="plus")distance=Math.Clamp(distance+(cmd=="plus"?.5f:-.5f),-100,100);
+   if(cmd=="default")distance=DefaultRange;
+   else if(cmd=="minus"||cmd=="plus")distance=Math.Clamp(distance+(cmd=="plus"?.5f:-.5f),punchFix&&watching.T.Kinds.HasFlag(WeaponKinds.Unarmed)?0:-100,100);
    else return;
-   notice="";trial=new Trial(selected,id,distance,distance==watching.T.AttackDistance);UpdateTarget();
+   notice="";trial=new Trial(selected,id,distance,distance==DefaultRange);UpdateTarget();
  }
  void Watch(Entry entry){
     watching=entry;CancelTrial();
@@ -277,6 +300,7 @@ public sealed class Mod:IMod,IUiExtension {
    if(team.Length==0){Add("Select a player character in a loaded game.",plain,22,66,w-44);return root;}
    int member=Array.FindIndex(team,m=>m.Key==selected);if(member<0){member=0;selected=team[0].Key;}
       if(watching!=null){
+     RefreshRange();
      var p=Preview.Current;
      var r=watching.R;
      Btn("< Back","back",18,58,90);
@@ -307,7 +331,7 @@ public sealed class Mod:IMod,IUiExtension {
        if(adjustable)Btn("Edit Range","edit",274,523,119);
        Add(Short(p?.ModelStatus??"",w-425),muted,407,523,w-425);
      }
-     string tip=editing?"Original "+watching.T.AttackDistance.ToString("0.##")+"   /   Trial on this fighter. Save applies to all players and NPCs.":(data.Ranges.TryGetValue(Global,out var gm)&&gm.ContainsKey(r.StringId)?"Global range":"Middle drag to rotate")+"   /   Opponent spacing is approximate.";
+     string tip=editing?"Original "+DefaultRange.ToString("0.##")+"   /   Trial on this fighter. Save applies to all players and NPCs.":(data.Ranges.TryGetValue(Global,out var gm)&&gm.ContainsKey(r.StringId)?"Global range":"Middle drag to rotate")+"   /   Opponent spacing is approximate.";
      Add(Short(notice.Length>0?notice:tip,w-36),muted,18,552,w-36);
      return root;
    }
@@ -342,6 +366,7 @@ public sealed class Mod:IMod,IUiExtension {
    return root;
  }
 }
+
 
 
 

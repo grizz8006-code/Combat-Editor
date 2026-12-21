@@ -28,3 +28,7 @@ Settings live in styles.json beside the DLL. Characters with matching IDs across
 ## Development
 
 See [Build and test](docs/BUILD.md), [Release checklist](docs/RELEASE.md) and [Change history](CHANGELOG.md). The source package excludes game assets, client assemblies, saved preferences and compiled releases.
+
+## Martial arts range
+
+The editor follows the active Meitou fixPunchReach option. For an eligible unarmed technique, a negative distance strictly between -100 and zero becomes positive while the option is on. This includes existing saved overrides. Turning the option off restores their signed values. Changing the option cancels any preview trial. Weapon-only offsets retain their sign. Reset followed by Save for All removes the override and returns the technique to Meitou's current default.

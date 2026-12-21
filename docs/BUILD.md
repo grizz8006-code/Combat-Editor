@@ -27,3 +27,10 @@ Each build creates a fresh subfolder of dist. The printed ZIP path is the player
 The build automatically runs tests/Verify-Release.ps1 to check archive contents, manifest identity and file signatures. To check another build, pass its archive path to that script with -Zip.
 
 For in-game checks, use a backed-up test save. Verify Alt + F7, portrait switching, both mouse buttons, preview playback and equipped guards. Block every attack on one fighter and check that another fighter is unaffected. Try a range adjustment and cancel. Save a global edit, restart and verify it before using Reset and Save for All to restore the original. Check styles.json survives the restart.
+
+## Punch reach regression checks
+
+1. With fixPunchReach enabled, compare the default Hook and Elbow punch values to 2 and 4. Verify that stepping down stops at zero. Check that a negative katana offset stays negative.
+2. Disable the option. Verify that the two unarmed defaults become -2 and -4. Save a Hook override of -2.5 on a test profile.
+3. Enable the option and verify a range of 2.5 for eligible characters. Hook requires a skill within the allowed range. Disable the option again and confirm the stored override is still -2.5.
+4. Change the option during a trial to verify cancellation. Reset and Save for All, restart and check the current default. Verify -999 remains special.

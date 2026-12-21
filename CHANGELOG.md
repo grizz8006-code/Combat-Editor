@@ -1,5 +1,13 @@
 # Change history
 
+## 1.4.3
+
+- The preview and Reset now follow Meitou's fixPunchReach setting. For example, Hook shows 2 with the fix enabled and -2 with it disabled.
+- Saved negative martial arts overrides follow the same rule for players and NPCs. Switching the setting does not rewrite the saved value. An open range trial is canceled when the setting changes.
+- Ordinary weapon offsets and special values such as -999 retain their signs. The editor stops at zero for unarmed attacks while the fix is on.
+
+
+
 ## 1.4.2
 
 - Published package name changed from Meitou Combat Styles to Meitou Combat Editor. Retained the internal ID and settings format.
@@ -24,3 +32,4 @@
 ## 1.1 and 1.0
 
 - Added per-fighter exclusions, presets, source filters, animation playback and strict blocking of all excluded attacks.
+
