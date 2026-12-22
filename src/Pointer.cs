@@ -10,9 +10,18 @@ internal static class ModPointer {
  static Vector2 start,point;
  static readonly Type loop=typeof(UiNode).Assembly.GetType("Meitou.Game.Host.GameLoop");
  static readonly MethodInfo pixels=AccessTools.Method(loop,"Pixels");
+ internal static Func<Vector2,float,bool> ScrollList;
+ static bool Wheel(Vector2 __0,float __1,ref bool __result){
+    if(shown!=null&&shown==CombatStyles.Preview.Current&&area.Contains(__0.X,__0.Y))
+        shown.Zoom=Math.Clamp(shown.Zoom*MathF.Pow(1.13f,Math.Clamp(__1,-4,4)),.4f,4f);
+    else if(ScrollList?.Invoke(__0,__1)!=true)return true;
+    __result=true;return false;
+ }
  internal static void Install(Harmony h){
    if(installed)return;
    installed=true;
+   var wheel=AccessTools.Method(typeof(UiNode).Assembly.GetType("Meitou.Game.PlayerInterface"),"UiScroll",new[]{typeof(Vector2),typeof(float)});
+   if(wheel!=null)h.Patch(wheel,prefix:new HarmonyMethod(typeof(ModPointer),nameof(Wheel)));
    foreach(var pair in new[]{("PointerDown","Down"),("PointerUp","Up"),("OnMouseMove","Move")})
       h.Patch(AccessTools.Method(loop,pair.Item1),prefix:new HarmonyMethod(typeof(ModPointer),pair.Item2));
  }
@@ -59,4 +68,5 @@ internal static class ModPointer {
 #endif
  }
 }
+
 

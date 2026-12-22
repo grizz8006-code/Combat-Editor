@@ -3,9 +3,13 @@
     "MeitouCombatEditor.dll"
   ],
   "apiVersion": 10,
-  "gameVersion": ">=0.42.0",
+  "gameVersion": ">=0.44.0",
   "id": "Meitou.CombatStyles",
   "entry": "CombatStyles.Mod",
-  "version": "1.4.3"
+  "version": "1.6.0"
 }
+
+
+
+
 

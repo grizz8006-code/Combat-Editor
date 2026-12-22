@@ -20,8 +20,28 @@ public sealed partial class Preview {
  OgreSkeleton vanilla;
  Action<string> setPose;
  public string Stance="";
+ OgreSkeleton creature;
+ Preview human;
+ float allowance=10,weaponLength,fists;
+ public float EffectiveRange=>Distance+weaponLength*.5f;
+ public float CenterDistance=>allowance+Math.Max(0,EffectiveRange);
+ static float Radius(CharacterAppearance body)=>body?.Race?.GetFloat("pathfind footprint radius",4)??4;
+ public Preview(CharacterAppearance animal,Preview other,float naturalLength){
+   assets=other.assets;human=other;weaponLength=naturalLength;
+   allowance=1.5f*Radius(animal)+Radius(other.cached);
+   string path=assets.Find(animal.BodyMesh);
+   if(!File.Exists(path))path=assets.Find(Path.GetFileName(animal.BodyMesh));
+   var mesh=OgreMeshReader.ReadFile(path);
+   var file=assets.Find(Path.GetFileName(mesh.SkeletonName));
+   creature=OgreSkeletonReader.Read(File.ReadAllBytes(file));
+   foreach(var clip in creature.Animations)if(clip.Length>0&&clip.Tracks.Count>0)bank.TryAdd(clip.Name,(creature,clip));
+   V min=mesh.Bounds?.Min??new V(-10,0,-10),max=mesh.Bounds?.Max??new V(10,20,10);
+   center=(min+max)*.5f;center.Y=Math.Max(9.8f,center.Y);
+   scale=Math.Max(24,Math.Max(max.Y-min.Y+6,(max-min).Length()*.65f));
+ }
  public Preview(GameDatabase db,bool female){
    var install=GameInstall.Locate();
+   fists=db.Records.Values.FirstOrDefault(r=>r.Name=="FISTS"&&r.Ints.ContainsKey("length"))?.GetInt("length",0)??0;
    string folder=female?"female_skeleton":"male_skeleton";
    try{vanilla=OgreSkeletonReader.Read(File.ReadAllBytes(Path.Combine(install.DataDirectory,"character","meshes",folder,folder+".skeleton")));}catch(Exception){vanilla=null;}
    var locator=GameResources.For(install);assets=locator;
@@ -42,8 +62,8 @@ public sealed partial class Preview {
  public float rate=1,angle=-1.24f;
  float time,prior,span,scale;
  public bool Dummy;
- public float Distance;
- float TargetZ=>10+Math.Max(0,Distance+(Weapon=="Unarmed"?0:Length*.5f));
+ public float Distance,Zoom=1;
+ float TargetZ=>CenterDistance;
  V Focus=>Dummy?new V(center.X,Math.Max(9.8f,center.Y),TargetZ*.5f):center;
  void Target(){
    if(!Dummy)return;
@@ -85,7 +105,7 @@ public sealed partial class Preview {
     hip=I("Pelvis");head=I("Head");neck=I("Neck");chest=I("Spine2");
     lsh=I("L UpperArm");rsh=I("R UpperArm");lel=I("L Forearm");rel=I("R Forearm");lh=I("L Hand");rh=I("R Hand");
     lt=I("L Thigh");rt=I("R Thigh");lk=I("L Calf");rk=I("R Calf");lf=I("L Foot");rf=I("R Foot");ltoe=I("L Toe0");rtoe=I("R Toe0");prop=I("Prop2");
-    if(new[]{hip,head,neck,chest,lsh,rsh,lel,rel,lh,rh,lt,rt,lk,rk,lf,rf,ltoe,rtoe}.Min()<0)return false;
+    if(creature==null&&new[]{hip,head,neck,chest,lsh,rsh,lel,rel,lh,rh,lt,rt,lk,rk,lf,rf,ltoe,rtoe}.Min()<0)return false;
     for(int i=0;i<bones.Length;i++)if(bones[i].Handle!=i||bones[i].Parent>=i)return false;
     rigBones=bones.Select(b=>b.Name).ToArray();
     var tracks=src.clip.Tracks.ToDictionary(t=>(int)t.Bone);
@@ -107,6 +127,7 @@ public sealed partial class Preview {
        pose[i]=new Part{P=pos,R=Q.Normalize(rot)};
       }
     };
+    if(creature!=null){Weapon="Animal";Restart();return true;}
     var attackTracks=tracks;
     setPose=stance=>{
       Stance=stance;
@@ -205,6 +226,7 @@ public sealed partial class Preview {
    
    float zoom=Math.Min(r.Height*.92f/scale,r.Width*.48f/scale);
    if(Dummy)zoom=Math.Min(zoom,Math.Min(r.Width*.92f/(TargetZ+20),r.Height*.91f/(scale+TargetZ*Math.Abs(MathF.Sin(pitch)))));
+   zoom*=Zoom;
    Vector2 Project(V v)=>new(r.X+r.Width*.5f+v.X*zoom,r.Y+r.Height*.49f-v.Y*zoom);
    var grid=new Vector4(.31f,.28f,.22f,.45f);
    for(int i=-6;i<=6;i++){
@@ -212,12 +234,16 @@ public sealed partial class Preview {
      line(Project(View(o+new V(i*3,0,-18))),Project(View(o+new V(i*3,0,18))),1,grid);
      line(Project(View(o+new V(-18,0,i*3))),Project(View(o+new V(18,0,i*3))),1,grid);
    }
-   if(!DrawModel(r,zoom))foreach(var f in Mesh(time/span))triangle(Project(f.A),Project(f.B),Project(f.C),f.Color);
+   if(!DrawModel(r,zoom)&&creature==null)foreach(var f in Mesh(time/span))triangle(Project(f.A),Project(f.B),Project(f.C),f.Color);
    var start=new Vector2(r.X+6,r.Y+r.Height-5);
    line(start,start+new Vector2(r.Width-12,0),3,grid);
    line(start,start+new Vector2((r.Width-12)*time/span,0),3,new Vector4(gold,1));
  }
 }
+
+
+
+
 
 
 

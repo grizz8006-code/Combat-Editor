@@ -1,5 +1,26 @@
 # Change history
 
+## v1.6.0 – Attack weights and personal overrides
+- Edit Chance adjusts how often a move is chosen among enabled, eligible attacks with identical reach. The group keeps its total weight. Skill, equipment and limb checks still apply.
+- The preview shows the selected move’s share within that group and its competitors after a matching combat check. Hover over the report for the full list.
+- Save range and chance independently for everyone, one squad member or the selected world target. Specific overrides take priority. Separate reset buttons and persistent labels show which edits are saved.
+- Meitou’s native mod settings can switch range and chance overrides on or off, disable live trials, show the opponent on open and hide the chance report. Recenter the editor or restore the five preferences without losing combat edits.
+
+## Shorter martial arts reach in 1.5.2
+
+Explicit martial arts range edits can go below zero. For unarmed-only moves the lower limit is minus half the loaded FISTS length. At the limit, only a zero gap qualifies. Previously saved negative overrides are also treated as intentional. Reset restores the client default with fixPunchReach respected. Attack toggles still apply independently.
+
+
+## Range preview in 1.5.1
+
+Base Range is the attack offset after client corrections. Effective Range adds half the weapon or natural weapon length. Estimated spacing includes both body footprints at standard scale. Negative offsets reduce reach until the spacing reaches its body-size minimum. Global edit marks a saved Save for All value. Target edit takes precedence when both are saved. Trials leave these indicators unchanged.
+
+
+## 1.5.0
+
+- Added live NPC search, class, faction and squad rules, animal technique editing and animal previews with a playable-race humanoid opponent.
+- Added mouse-wheel preview zoom and target-specific range persistence.
+
 ## 1.4.3
 
 - The preview and Reset now follow Meitou's fixPunchReach setting. For example, Hook shows 2 with the fix enabled and -2 with it disabled.
@@ -32,4 +53,8 @@
 ## 1.1 and 1.0
 
 - Added per-fighter exclusions, presets, source filters, animation playback and strict blocking of all excluded attacks.
+
+
+
+
 

@@ -30,17 +30,21 @@ public sealed partial class Preview {
  public void Dress(CharacterAppearance a){
    var heldParts=a?.Parts.Where(p=>p.Point=="hands"&&(p.Shown==WeaponShown.Drawn||p.Shown==WeaponShown.BackDrawn)).ToArray();
    var hand=Weapon=="Unarmed"?null:heldParts?.FirstOrDefault(p=>Kind(p)==Weapon)??heldParts?.FirstOrDefault();
+   if(creature==null){
+     allowance=2.5f*Radius(a);
+     weaponLength=Weapon=="Unarmed"?fists:hand?.Record?.GetInt("length",(int)Length)??Length;
+   }
    bool back=hand?.Shown==WeaponShown.BackDrawn;
    string kind=hand==null?"Unarmed":Kind(hand);
    string guard=Guard(kind==""?Weapon:kind);
-   if(guard!=Stance)setPose(guard);
+   if(creature==null&&guard!=Stance)setPose(guard);
   string key=Weapon+"|"+string.Join("|",rigBones);
   if(key==signature&&(a==cached||(a!=null&&cached!=null&&a.BodyMesh==cached.BodyMesh&&a.Parts.SequenceEqual(cached.Parts)))){cached=a;return;}
   cached=a;signature=key;parts.Clear();ModelStatus="Training mannequin";
   if(a==null)return;
   try{
    var file=assets.Find(a.Female?"female_skeleton.skeleton":"male_skeleton.skeleton");
-   var bones=OgreSkeletonReader.Read(File.ReadAllBytes(file)).Bones.OrderBy(b=>b.Handle).ToArray();
+   var bones=(creature??OgreSkeletonReader.Read(File.ReadAllBytes(file))).Bones.OrderBy(b=>b.Handle).ToArray();
    inv=new M[bones.Length];skin=new M[bones.Length];world=new M[pose.Length];
    mapping=bones.Select(b=>Array.IndexOf(rigBones,b.Name)).ToArray();
    for(int i=0;i<bones.Length;i++){
@@ -97,7 +101,7 @@ public sealed partial class Preview {
      if(!Add(p.Mesh,p,tint))missing=true;
      else if(p.Point=="hands")held=true;
    }
-   ModelStatus="Equipped model"+(missing?" (partial)":"")+(Weapon!="Unarmed"&&!held?" / no held weapon":"");
+   ModelStatus=creature!=null?"Animal vs "+(human.cached?.Race?.Name??"human"):"Equipped model"+(missing?" (partial)":"")+(Weapon!="Unarmed"&&!held?" / no held weapon":"");
   }catch(Exception){parts.Clear();}
  }
  float[] depth=Array.Empty<float>();Vector4[] pixels=Array.Empty<Vector4>();
@@ -109,7 +113,11 @@ public sealed partial class Preview {
   Array.Fill(depth,float.NegativeInfinity);
   sample(t*span);
   var camera=M.CreateTranslation(-Focus)*M.CreateRotationY(angle)*M.CreateRotationX(pitch)*M.CreateScale(zoom,-zoom,zoom)*M.CreateTranslation(w*.5f,h*.49f,0);
-  if(Dummy)RenderBody(opponent,M.CreateRotationY(MathF.PI)*M.CreateTranslation(0,0,TargetZ)*camera,true);
+  if(Dummy&&human!=null){
+     human.width=w;human.height=h;human.depth=depth;human.pixels=pixels;
+     human.RenderBody(human.opponent,M.CreateRotationY(MathF.PI)*M.CreateTranslation(0,0,TargetZ)*camera,true);
+     human.depth=Array.Empty<float>();human.pixels=Array.Empty<Vector4>();
+  }else if(Dummy)RenderBody(opponent,M.CreateRotationY(MathF.PI)*M.CreateTranslation(0,0,TargetZ)*camera,true);
   RenderBody(pose,camera,false);
   return true;
  }
@@ -159,6 +167,8 @@ public sealed partial class Preview {
    return true;
  }
 }
+
+
 
 
 

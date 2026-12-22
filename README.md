@@ -1,34 +1,27 @@
-# Meitou Combat Editor
+# Meitou Combat Editor v1.6.0
 
-Choose which melee attacks each squad member can use, preview techniques against an equipped opponent, and adjust attack ranges in Kenshi.
+Choose melee techniques, tune their reach and adjust their relative frequency for your squad or world NPCs.
 
-## Install
+## Install or update
 
-1. Open **Releases** on the repository page. Download the asset ending in **_Full.zip** for the version you want.
-2. Close Meitou. Extract the **Meitou Combat Editor** folder into **Kenshi/mods**. The .mod file should sit directly inside that folder.
-3. Enable the mod in Meitou Client and load it last, after animation packs, balance mods and compatibility patches.
+Use Meitou Client 0.44.0 or later with code mods enabled. Close the client and back up styles.json beside the old DLL. Download the full ZIP from Releases. Extract Meitou Combat Editor directly into Kenshi/mods. Restore styles.json if needed. Disable older Combat Styles copies. Load the editor after animation mods and compatibility patches. Keep styles.json out of public uploads.
 
-Requires Meitou Client 0.42.0 or newer with code mods enabled. The loader was tested on 0.43.1. Future API changes may affect compatibility. Vanilla Kenshi animations work without extra animation packs.
+## Choose a fighter
 
-**Upgrading from Meitou Combat Styles?** Copy styles.json to the new folder and disable the old copy. Both versions use the same internal ID. Back up your settings before updating.
+Select a squad portrait and press Alt + F7. Filter by weapon or source. Bulk actions cover all filtered pages. Presets copy attack exclusions. Blocking all eligible moves can prevent melee attacks. Reset Fighter clears that fighter’s exclusions, range and chance edits.
 
-## Play
+Edit NPCs searches loaded records. World rules exclude player squad members. A record rule covers every matching spawn across saves. Individual records take priority over squad, faction and global values. A block in any matching group wins. Imports may change player IDs.
 
-Select a squad member and press **Alt + F7**. Click another portrait to switch fighters.
+## Preview and save
 
-- Filter by weapon or source mod. Allow Filtered and Block Filtered affect all matching pages. Blocking every eligible move prevents normal melee attacks. Skill and weapon requirements still apply.
-- Save a named preset to copy personal attack exclusions between fighters.
-- Open Preview to play, pause, step or slow down a move. Drag with the middle mouse button to orbit. Toggle Opponent for a stationary copy in a vanilla fighting stance.
-- Edit Range changes the next melee selection for the selected fighter in steps of 0.5. Cancel or switch moves to discard the trial.
+Middle-drag to orbit and scroll to zoom. Opponent adds a sparring partner. Animal attackers face a generic playable-race humanoid. Equipment, poses and spacing are approximate.
 
-**Save for All affects allies and enemies across saves.** To undo a global edit, choose Reset in the range editor and then Save for All. Reset Fighter clears personal overrides and exclusions only.
+Edit Range adjusts the base offset in steps of 0.5. Effective reach adds half the weapon length. Estimated spacing includes body footprints at standard scale. Explicit negative martial arts edits shorten reach. Reset follows fixPunchReach for original attacks.
 
-Settings live in styles.json beside the DLL. Characters with matching IDs across saves share personal settings. Imports can change those IDs. Opponent spacing is approximate, and some equipment or custom bodies may render differently from gameplay.
+Edit Chance adjusts a relative weight from 0.1x to 10x. With two otherwise equal moves, 2x versus 1x gives about 67% versus 33% within their group. A lone eligible move keeps its original frequency. Use Block to disable a move. The report needs a matching combat check with the preview open. It reuses those conditions while editing. Hover for the full report. Other ranges can still compete for the final attack.
 
-## Development
+Save for All sets a global value across saves. Save for Pawn or Save for Target takes priority. Default stages the original value. Reset Pawn or Reset Target immediately removes that override and inherits the next applicable value. Reset Global immediately removes the shared override for that move. Cancel discards an unsaved trial.
 
-See [Build and test](docs/BUILD.md), [Release checklist](docs/RELEASE.md) and [Change history](CHANGELOG.md). The source package excludes game assets, client assemblies, saved preferences and compiled releases.
+## Meitou settings
 
-## Martial arts range
-
-The editor follows the active Meitou fixPunchReach option. For an eligible unarmed technique, a negative distance strictly between -100 and zero becomes positive while the option is on. This includes existing saved overrides. Turning the option off restores their signed values. Changing the option cancels any preview trial. Weapon-only offsets retain their sign. Reset followed by Save for All removes the override and returns the technique to Meitou's current default.
+Open Meitou’s mod settings for Combat Editor. Live trials are on by default and can affect matching combatants before saving. Disable them to experiment in the preview alone. You can also toggle custom ranges, custom weights, the chance report and opponent visibility on open. Restore defaults resets these five switches. Recenter moves the window. Both preserve combat edits and presets.
