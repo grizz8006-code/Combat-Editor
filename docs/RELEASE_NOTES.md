@@ -1,23 +1,14 @@
-# Meitou Combat Editor v1.6.0
-Changes since v1.4.3
+# Meitou Combat Editor v1.7.0
 
-## v1.6.0 – Attack weights and personal overrides
-- Edit Chance adjusts how often a move is chosen among enabled, eligible attacks with identical reach. The group keeps its total weight. Skill, equipment and limb checks still apply.
-- The preview shows the selected move’s share within that group and its competitors after a matching combat check. Hover over the report for the full list.
-- Save range and chance independently for everyone, one squad member or the selected world target. Specific overrides take priority. Separate reset buttons and persistent labels show which edits are saved.
-- Meitou’s native mod settings can switch range and chance overrides on or off, disable live trials, show the opponent on open and hide the chance report. Recenter the editor or restore the five preferences without losing combat edits.
-
-## v1.5.2 – Shorter martial arts reach
-- Martial arts edits can go below zero even with fixPunchReach enabled. Unarmed-only edits stop at zero effective reach. Explicit negative overrides keep their sign. Reset uses the client default.
-
-## v1.5.1 – Range preview
-- See base range, effective reach and estimated spacing. Natural weapon length and both body footprints contribute to animal spacing. Negative animal offsets bring the opponent closer.
-- Added saved range indicators and separate world target overrides.
-
-## v1.5.0 – World NPCs and animals
-- Search loaded vanilla and modded records by name, ID or source. Edit unique NPCs, generic classes, squads, factions and animals.
-- Preview animal techniques against a randomly selected playable-race humanoid. Humanoid previews use representative equipment when available.
-- Adjust world target ranges and attack toggles across saves. Zoom with the mouse wheel and orbit with middle drag.
+## Skill requirements
+- Edit minimum and maximum skill for vanilla and modded attacks. Choose steps of 1, 5 or 10.
+- Remove Skill Cap raises the maximum to 999 while keeping the minimum. A veteran can keep using a beginner technique.
+- Save for Pawn changes one fighter. Save for Target applies to a world record or group. Save for All sets the shared default. Reset each scope independently.
+- See skill limits, eligibility and saved overrides in the editor. A warning appears if every enabled attack in the selected category is known to fail its skill check or all are blocked.
+- The chance report recalculates with edited skill limits under the latest matching combat conditions.
+- Toggle Apply custom skill requirements in Meitou settings to return to original limits without deleting edits.
 
 ## Updating
-Back up styles.json before updating. Use Meitou Client 0.44.0 or later. Enable one copy of Meitou Combat Editor after animation mods and compatibility patches. Review any negative martial arts overrides saved in v1.4.3.
+Back up styles.json outside the mod folder before updating. Keep one enabled copy and load it after animation mods and compatibility patches. Requires Meitou Client 0.44.0 or later. Press Alt + F7, preview an attack and choose Edit Skill.
+
+Existing blocks still apply. Passing the skill check alone does not guarantee an attack. Equipment, distance, injuries and other combat conditions still matter.

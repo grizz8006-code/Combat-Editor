@@ -1,4 +1,4 @@
-Meitou Combat Editor v1.6.0
+Meitou Combat Editor v1.7.0
 
 Choose melee techniques, tune their reach and adjust their relative frequency for your squad or world NPCs.
 
@@ -8,7 +8,7 @@ Use Meitou Client 0.44.0 or later with code mods enabled. Close the client and b
 
 Choose a fighter
 
-Select a squad portrait and press Alt + F7. Filter by weapon or source. Bulk actions cover all filtered pages. Presets copy attack exclusions. Blocking all eligible moves can prevent melee attacks. Reset Fighter clears that fighter’s exclusions, range and chance edits.
+Select a squad portrait and press Alt + F7. Filter by weapon or source. Bulk actions cover all filtered pages. Presets copy attack exclusions. Blocking all eligible moves can prevent melee attacks. Reset Fighter clears that fighter’s exclusions, range, chance and skill edits.
 
 Edit NPCs searches loaded records. World rules exclude player squad members. A record rule covers every matching spawn across saves. Individual records take priority over squad, faction and global values. A block in any matching group wins. Imports may change player IDs.
 
@@ -24,4 +24,13 @@ Save for All sets a global value across saves. Save for Pawn or Save for Target 
 
 Meitou settings
 
-Open Meitou’s mod settings for Combat Editor. Live trials are on by default and can affect matching combatants before saving. Disable them to experiment in the preview alone. You can also toggle custom ranges, custom weights, the chance report and opponent visibility on open. Restore defaults resets these five switches. Recenter moves the window. Both preserve combat edits and presets.
+Open Meitou’s mod settings for Combat Editor. Live trials are on by default and can affect matching combatants before saving. Disable them to experiment in the preview alone. You can also toggle custom ranges, custom weights, the chance report and opponent visibility on open. Restore defaults resets these six switches. Recenter moves the window. Both preserve combat edits and presets.
+
+
+Skill requirements
+
+Open an attack preview and choose Edit Skill. Adjust Min and Max with the minus and plus buttons. Step cycles between 1, 5 and 10. Remove Skill Cap sets the maximum to 999. Default stages the original limits. Save for Pawn, Save for Target or Save for All commits the pair. Reset removes the selected override immediately. Reset Fighter also clears personal skill overrides.
+
+Skill OK means the displayed skill passes that check. The list uses available character stats or a matching recent combat check. Unchecked means the skill is unknown. Select a weapon category for mixed techniques. For a world group, the last observed member may differ from the next one. The category warning spans all pages and sources. Blocks still win. Range, equipment and limb checks still apply.
+
+For example, if Elbow Punch stops working above skill 20, select Remove Skill Cap and Save for Pawn. Existing minimum requirements stay in place. Live trials may affect combat before saving. Disable Apply custom skill requirements in Meitou settings to suspend saved limits.

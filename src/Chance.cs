@@ -9,9 +9,11 @@ public sealed partial class Mod {
  static volatile Dictionary<string,Dictionary<string,float>> chances=new();
  static volatile bool useRanges=true,useChances=true;
  public sealed class Options {
+   [Meitou.Modding.Setting("Apply custom skill requirements",Hint="Use saved minimum and maximum skills. Disable to restore original limits without deleting edits.")]
+   public bool ApplySkills {get=>useSkills;set{useSkills=value;sample=null;}}
    readonly Mod owner;
    internal Meitou.Modding.ModSettingsGroup Group;
-   [Meitou.Modding.Setting("Editor preferences",Button="Restore defaults",Hint="Reset the five switches. Keeps combat edits, presets and blocked attacks.")]
+   [Meitou.Modding.Setting("Editor preferences",Button="Restore defaults",Hint="Reset the six switches. Keeps combat edits, presets and blocked attacks.")]
    public Action Restore=>()=>{if(Group!=null)foreach(var item in Group.Settings)if(item.Kind==Meitou.Modding.ModSettingKind.Switch)item.Reset();};
    public Options(Mod mod){owner=mod;}
    [Meitou.Modding.Setting("Live edit trials",Hint="Apply unsaved adjustments during combat for the selected fighter or world target. Disable for preview only.")]
@@ -19,7 +21,7 @@ public sealed partial class Mod {
    [Meitou.Modding.Setting("Show opponent on open",Hint="Start with a sparring partner when opening the editor.")]
    public bool ShowOpponent {get=>owner.showOpponent;set{owner.showOpponent=value;owner.dummy=value;owner.UpdateTarget();}}
    [Meitou.Modding.Setting("Show same-range chance report",Hint="Use the latest matching combat conditions while the preview is open.")]
-   public bool ShowPeers {get=>owner.showPeers;set{owner.showPeers=value;observe=value&&owner.watching!=null?owner.selected+"|"+owner.watching.R.StringId:"";sample=null;}}
+   public bool ShowPeers {get=>owner.showPeers;set{owner.showPeers=value;sample=null;}}
    [Meitou.Modding.Setting("Editor window position",Button="Recenter",Hint="Move the editor to the middle of the screen. Keeps all combat edits.")]
    public Action Recenter=>()=>{owner.data.X=owner.data.Y=-1;owner.Save();};
    [Meitou.Modding.Setting("Apply custom attack ranges",Hint="Turn off to use the original combat ranges without erasing saved edits.")]
@@ -94,7 +96,7 @@ public sealed partial class Mod {
    if(Blocked().Contains(id))return "Blocked   /   No chance while disabled";
    var c=context;
    if(sample==null&&c!=null&&c.Scope==selected){
-     var pending=editing?new Trial(selected,id,chanceMode?factor:distance,false,chanceMode):null;
+     var pending=skillMode?new Trial(selected,id,0,false,false,bounds):editing?new Trial(selected,id,chanceMode?factor:distance,false,chanceMode):null;
      Resolve(c.All,c.Query,0,out _,c.Keys,selected,id,pending);
    }
    var s=sample;
@@ -102,6 +104,8 @@ public sealed partial class Mod {
    return "Awaiting combat check. Weight is shared only with eligible moves at the same range.";
  }
 }
+
+
 
 
 

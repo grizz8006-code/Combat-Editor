@@ -33,5 +33,7 @@ For in-game checks, use a backed-up test save. Verify Alt + F7, portrait switchi
 - Check negative unarmed edits with fixPunchReach enabled and verify that clearing the override restores the corrected default. Verify that negative weapon values and special moves remain unchanged.
 - Compare two equal-weight moves at identical range and a third at a different range. Double the first weight. Its share within the pair should become two thirds. The third move should keep its share. Block the first move and verify zero picks.
 - Save pawn and global values independently, reload and reset one scope. Verify the other survives. Repeat for an NPC record.
-- Check all five switches and both actions in the client settings. Verify that restoring preferences keeps presets and overrides.
+- Check all six switches and both actions in the client settings. Verify that restoring preferences keeps presets and overrides.
 
+
+- Isolate one capped attack. Check above its cap, raise it, cancel, save for one pawn, reload, toggle the native skill switch and verify the reset. Confirm blocking still wins.

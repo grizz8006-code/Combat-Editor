@@ -20,6 +20,7 @@ namespace CombatStyles;
 public sealed partial class Mod:IMod,IUiExtension {
  public string Id=>"CombatStyles.window";
  public class Settings {
+   public Dictionary<string,Dictionary<string,Limits>> Skills{get;set;}=new();
    public Dictionary<string,Dictionary<string,float>> Ranges{get;set;}=new();
    public Dictionary<string,Dictionary<string,float>> Chances{get;set;}=new();
    public Dictionary<string,string[]> Members{get;set;}=new();
@@ -31,10 +32,11 @@ public sealed partial class Mod:IMod,IUiExtension {
  static volatile Dictionary<string,HashSet<string>> filters=new();
  static string Identity(LastingId id,string record)=>id.Value+"@"+record;
  const string Global="@all";
- record Trial(string Fighter,string Move,float Distance,bool Original,bool Chance=false);
+ record Trial(string Fighter,string Move,float Distance,bool Original,bool Chance=false,Limits Skill=null);
  static volatile Trial trial;
  static volatile Dictionary<string,Dictionary<string,float>> ranges=new();
  public void Publish(){
+   skills=data.Skills.ToDictionary(x=>x.Key,x=>new Dictionary<string,Limits>(x.Value));
    sample=null;chances=data.Chances.ToDictionary(x=>x.Key,x=>new Dictionary<string,float>(x.Value));
    ranges=data.Ranges.ToDictionary(x=>x.Key,x=>new Dictionary<string,float>(x.Value));
    filters=data.Members.Where(x=>x.Value.Length>0).ToDictionary(x=>x.Key,x=>new HashSet<string>(x.Value));
@@ -110,7 +112,7 @@ public sealed partial class Mod:IMod,IUiExtension {
  static int SelectAttack(IReadOnlyList<CombatTechnique> all,in AttackQuery q,float roll,out float reach,CharacterCold actor,World world,CombatSystem system){
   var map=filters;var edits=ranges;var live=trial;
   string track=observe;
-  if(edits.Count>0||map.Count>0||live!=null||chances.Count>0||track.Length>0){
+  if(edits.Count>0||map.Count>0||live!=null||skills.Count>0||chances.Count>0||track.Length>0){
    string[] keys=actor==null?Array.Empty<string>():actor.IsPlayer?
      (actor.LastingId.IsNone?Array.Empty<string>():new[]{Identity(actor.LastingId,actor.RecordId)}):Scopes(actor,world,system);
    string scope=keys.FirstOrDefault(k=>track.StartsWith(k+"|",StringComparison.Ordinal));
@@ -123,15 +125,26 @@ public sealed partial class Mod:IMod,IUiExtension {
    var map=filters;var edits=ranges;
    edits.TryGetValue(Global,out var shared);
    if(live!=null&&!keys.Contains(live.Fighter))live=null;
-   if(live!=null||shared!=null||keys.Any(k=>map.ContainsKey(k)||edits.ContainsKey(k))){    CombatTechnique[] copy=null;
+   var limits=skills;
+   bool hasSkills=useSkills&&(limits.ContainsKey(Global)||keys.Any(limits.ContainsKey));
+   if(hasSkills||live!=null||shared!=null||keys.Any(k=>map.ContainsKey(k)||edits.ContainsKey(k))){    CombatTechnique[] copy=null;
     for(int i=0;i<all.Count;i++){
       var t=all[i];if(t.Disabled||t.IsBlock||t.IsDodge)continue;
       string id=t.StringId;
       bool denied=false;foreach(var k in keys)if(map.TryGetValue(k,out var off)&&off.Contains(id)){denied=true;break;}
       if(denied){copy??=all.ToArray();copy[i]=t with {Disabled=true};continue;}
+      if(hasSkills||useSkills&&live?.Skill!=null){
+        Limits req=live?.Move==id?live.Skill:null;
+        foreach(var key in keys)req??=ReadLimits(limits,key,id);
+        req??=ReadLimits(limits,Global,id);
+        if(req!=null){
+          copy??=all.ToArray();
+          copy[i]=t=t with {MinSkill=req.Min,MaxSkill=req.Max};
+        }
+      }
       if(!useRanges)continue;
       float d;
-      if(live?.Chance==false&&live.Move==id&&!live.Original)d=live.Distance;
+      if(live?.Chance==false&&live.Skill==null&&live.Move==id&&!live.Original)d=live.Distance;
       else{
        bool found=false;d=0;
        foreach(var k in keys){
@@ -168,6 +181,7 @@ public sealed partial class Mod:IMod,IUiExtension {
   var a=players?.FirstOrDefault(x=>x.IsPlayer&&x.FirstSelected&&f.Selected.Contains(x.Id))
        ??players?.FirstOrDefault(x=>x.IsPlayer&&f.Selected.Contains(x.Id));
   if(a==null||a.LastingId.IsNone){Leave();selected="";look=null;team=Array.Empty<Member>();return;}
+  snapshotKey=Identity(a.LastingId,a.RecordId);snapshot=a.AllSkills?.Count>0?a.AllSkills:a.StoredSkills;
   Follow(new Member(Identity(a.LastingId,a.RecordId),a.Name),a.Appearance);
  }
  Meitou.Data.Characters.CharacterAppearance look;
@@ -194,11 +208,11 @@ public sealed partial class Mod:IMod,IUiExtension {
  void CancelTrial(){
    trial=null;editing=false;notice="";displayedFix=punchFix;
    if(watching!=null){
-     sample=null;chanceMode=false;
+     sample=null;chanceMode=skillMode=false;bounds=Saved(watching.T);
      string id=watching.R.StringId;
      distance=Lookup(data.Ranges,selected,id,out var d)||Lookup(data.Ranges,Global,id,out d)?d:DefaultRange;
      factor=Factor(data.Chances,new[]{selected},id,null);
-     observe=showPeers?selected+"|"+id:"";
+     observe=selected+"|"+id;
    }
    UpdateTarget();
  }
@@ -247,8 +261,9 @@ public sealed partial class Mod:IMod,IUiExtension {
        Preview.Current?.Dress(look);
     }catch(Exception){Preview.Current=null;}UpdateTarget();
  }
- void Leave(){context=null;sample=null;observe="";trial=null;editing=false;ModPointer.Clear();watching=null;Preview.Current=null;}
+ void Leave(){skillMode=false;context=null;sample=null;observe="";trial=null;editing=false;ModPointer.Clear();watching=null;Preview.Current=null;}
  void Controls(string a){
+    if(a=="skill"||skillMode&&(a is "min-" or "min+" or "max-" or "max+" or "uncap" or "step" or "default" or "cancel" or "personal" or "global" or "clearPersonal" or "clearGlobal")){SkillAction(a);return;}
     if(a is "chance" or "personal" or "global" or "clearGlobal" or "clearPersonal" or "edit" or "dummy" or "cancel" or "commit" or "plus" or "minus" or "default"){RangeControl(a);return;}
     if(a=="back"){Leave();return;}
     if(a=="prev"||a=="next"){
@@ -265,6 +280,7 @@ public sealed partial class Mod:IMod,IUiExtension {
     }
  }
 
+ string lowStyle,okStyle;
  string reportText="",act,drag,edit,plain,muted,bar,heading,button,active,field,band;
  UiRegistration reg;
  public void Register(UiRegistration r){
@@ -279,6 +295,7 @@ public sealed partial class Mod:IMod,IUiExtension {
   var ivory=new Vector4(.91f,.86f,.75f,1);var dark=new Vector4(.13f,.1f,.08f,1);var zero=Vector4.Zero;
   stage=Style("stage",dark,ivory,"CombatStylesStage");button=Style("button",dark,ivory,"CombatStylesButton");active=Style("active",ivory,dark,"CombatStylesSelected");
   plain=Style("text",zero,ivory);muted=Style("hint",zero,new Vector4(.77f,.67f,.52f,1),"",.86f);
+  lowStyle=Style("low",zero,new Vector4(1,.57f,.40f,1),"",.85f);okStyle=Style("ok",zero,new Vector4(.65f,.85f,.57f,1),"",.85f);
   bar=Style("bar",ivory,dark,"CombatStylesHeader");heading=Style("title",zero,dark,"",1.06f);
   field=Style("field",new Vector4(.20f,.17f,.14f,1),ivory);band=Style("stripe",new Vector4(.14f,.125f,.11f,1),ivory);
   r.AddKeyInput(k=>{if(open&&k.Cancel&&k.Kind==UiKeyInputKind.Down){if(browsing)browsing=false;else if(watching!=null)Leave();else open=false;return true;}return false;});
@@ -305,7 +322,7 @@ public sealed partial class Mod:IMod,IUiExtension {
    if(!team.Any(m=>m.Key==selected))return;
    var off=new HashSet<string>(Blocked());
    if(a.StartsWith("toggle:")){var id=a.Substring(7);if(!off.Add(id))off.Remove(id);message="Updated this fighter. No fallback if all eligible attacks are off.";}
-   else if(a=="reset"){off.Clear();data.Chances.Remove(selected);data.Ranges.Remove(selected);message=target==null?"Fighter reset. Global ranges unchanged.":"Target reset. Other rules unchanged.";}
+   else if(a=="reset"){off.Clear();data.Skills.Remove(selected);data.Chances.Remove(selected);data.Ranges.Remove(selected);message=target==null?"Fighter reset. Global ranges unchanged.":"Target reset. Other rules unchanged.";}
    else if(a=="allow"||a=="exclude"){
       foreach(var e in List())if(a=="allow")off.Remove(e.R.StringId);else off.Add(e.R.StringId);
       message="Updated all pages of this filter. No fallback if all eligible attacks are off.";
@@ -358,6 +375,7 @@ public sealed partial class Mod:IMod,IUiExtension {
      return root;
    }
    if(watching==null){
+     observe=selected.Length>0?selected+"|":"";
      Btn("Edit NPCs","world",18+3*step,58,step-4);
      if(target!=null)Btn("My squad","player",18,58,step-4);
    }
@@ -387,6 +405,21 @@ public sealed partial class Mod:IMod,IUiExtension {
      string value=adjustable?distance.ToString("0.##"):"Special";
      string reach=p!=null&&adjustable?p.EffectiveRange.ToString("0.##"):"--";
      string gap=p!=null&&adjustable?p.CenterDistance.ToString("0.##"):"--";
+     int status=Check(watching.T,bounds,out var current);
+     if(skillMode){
+       void LimitRow(string label,string key,float v,int y){
+         Add(label,muted,18,y,53);Btn("-",key+"-",72,y,32);
+         Add(v.ToString("0.##"),plain,110,y,60);Btn("+",key+"+",171,y,32);
+       }
+       LimitRow("Min","min",bounds.Min,455);LimitRow("Max","max",bounds.Max,484);
+       Btn("Step "+increment,"step",208,455,79);Btn("Cancel","cancel",291,455,76);
+       Btn("Remove skill cap","uncap",208,484,159);
+       float sw=(w-398)/2;
+       Btn("Save for All","global",373,455,sw,true);Btn("Save for "+who,"personal",379+sw,455,sw,true);
+       Btn("Reset global","clearGlobal",373,484,sw);Btn("Reset "+who,"clearPersonal",379+sw,484,sw);
+       Btn("Default","default",18,510,88);
+       Add(Short("Original "+Window(Source(watching.T))+"   /   "+current+"   /   "+Result(status),w-136),status==0?okStyle:status==2?muted:lowStyle,114,510,w-134);
+     }else{
      Btn(dummy?"Opponent ON":"Opponent OFF","dummy",18,455,132,dummy);
      if(editing){
        Btn("-","minus",156,455,32);
@@ -403,12 +436,14 @@ public sealed partial class Mod:IMod,IUiExtension {
      }else{
        if(adjustable)Btn("Edit Range","edit",156,455,118);
        Btn("Edit Chance","chance",280,455,122);
-       Add(Short(p?.ModelStatus??"",w-432),muted,411,455,w-432);
-       Add(Short(notice!=""?notice:"Middle drag to rotate   /   Scroll to zoom   /   Spacing is approximate",w-36),muted,18,484,w-36);
+       Btn("Edit Skill","skill",408,455,104);
+       Add(Short(p?.ModelStatus??"",w-540),muted,518,455,w-540);
+       Add(Short(notice!=""?notice:"Skill "+Window(bounds)+"   /   "+current+"   /   "+Result(status)+"   /   Scroll to zoom",w-36),muted,18,484,w-36);
      }
      Add("Base "+value+"    /    Effective "+reach+"    /    Est. spacing "+gap+"    /    Weight "+factor.ToString("0.0")+"x",plain,18,510,w-36);
-     Add("Range   "+Status(data.Ranges,id)+"     |     Chance   "+Status(data.Chances,id)+(editing?(liveTrials?"     /     Live trial":"     /     Preview only"):""),muted,18,535,w-36);
-     string info=!useRanges||!useChances?"Disabled in Meitou settings   /   "+(!useRanges?"Range edits  ":"")+(!useChances?"Chance edits":""):editing&&notice!=""?notice:showPeers?ShareInfo(id):"Personal edits take priority over global edits.";
+     }
+     Add("Range   "+Status(data.Ranges,id)+"     |     Chance   "+Status(data.Chances,id)+"    |    Skill   "+SkillStatus(id)+(editing?(liveTrials?"     /     Live trial":"     /     Preview only"):""),muted,18,535,w-36);
+     string info=!useSkills?"Custom skill requirements disabled in Meitou settings":!useRanges||!useChances?"Disabled in Meitou settings   /   "+(!useRanges?"Range edits  ":"")+(!useChances?"Chance edits":""):editing&&notice!=""?notice:showPeers?ShareInfo(id):"Personal edits take priority over global edits.";
      reportText=info;Add(Short(info,w-36),muted,18,559,w-36,24,"report");
      return root;
    }
@@ -421,8 +456,8 @@ public sealed partial class Mod:IMod,IUiExtension {
    if(Beast)Add("Animal techniques   /   "+Short(target.Label,w-242),plain,18,92,w-36);
    else for(int i=0;i<8;i++)Btn(cats[i],"cat"+i,18+i*step,92,step-4,i==category);
    var list=List();int pages=Math.Max(1,(list.Length+Rows-1)/Rows);page=Math.Clamp(page,0,pages-1);
-   float col=w*.43f;
-   Add("ATTACK   /   CLIP",muted,18,121,col-20);Add("SOURCE   /   LAST EDIT",muted,col,121,w-col-96);
+   float col=w*.32f;float sx=w-342;
+   Add("ATTACK   /   CLIP",muted,18,121,col-20);Add("SOURCE / EDIT",muted,col,121,sx-col);Add("SKILL LIMITS",muted,sx,121,142);
    if(list.Length==0)Add("No matching attacks for this target and source.",muted,22,180,w-44);
    var blocked=Blocked();
    int row=0;
@@ -430,7 +465,11 @@ public sealed partial class Mod:IMod,IUiExtension {
     float y=148+row*35;
     if(row++%2==0)Add("",band,18,y,w-36,34,"",UiNodeKind.Panel);
     Add(Short(e.R.Name,col-24),plain,20,y,col-24,17);Add(Short(e.T.AnimName??"",col-24),muted,20,y+16,col-24,17);
-    float sw=w-col-198;Btn("Preview","view:"+e.R.StringId,w-190,y+4,84);
+    var req=useSkills?Saved(e.T):Source(e.T);
+    int state=Check(e.T,req,out var stat);
+    Add(Window(req),plain,sx,y,144,17);
+    Add(Short(Result(state)+(state==2?"":" "+Level(e.T,out _)?.ToString("0.#")),144),state==0?okStyle:state==2?muted:lowStyle,sx,y+16,144,17);
+    float sw=sx-col-4;Btn("Preview","view:"+e.R.StringId,w-190,y+4,84);
     Add(Short(e.R.DefinedBy,sw),plain,col,y,sw,17);Add(Short(e.R.ModifiedBy.LastOrDefault()??"Original",sw),muted,col,y+16,sw,17);
     bool on=!blocked.Contains(e.R.StringId);Btn(on?"[X] ON":"[ ] OFF","toggle:"+e.R.StringId,w-100,y+4,78,on);
    }
@@ -440,11 +479,16 @@ public sealed partial class Mod:IMod,IUiExtension {
    Add(draft,field,18,493,mid-125,26,"",UiNodeKind.TextBox);Btn("Save","save",mid-101,493,88);
    Btn("<","preset-",mid,493,30);Btn(">","preset+",w-144,493,30);
    Add(Short(preset==""?"No presets":preset,mid-184),plain,mid+34,493,mid-184);Btn("Apply","apply",w-108,493,90);
-   Add(Short(target==null&&entries.All(x=>blocked.Contains(x.R.StringId))?"ALL MELEE ATTACKS BLOCKED    /    Reset fighter to restore attacks.":message,w-36),muted,18,527,w-36);
+   var allowed=(Beast?animalEntries.Where(x=>x.T.Animal==animalCode):entries.Where(x=>category==0||(x.T.Kinds&kinds[category])!=0)).Where(x=>!blocked.Contains(x.T.StringId));
+   if(!allowed.Any(x=>Check(x.T,useSkills?Saved(x.T):Source(x.T),out _) is 0 or 2))
+     Add("No enabled attacks meet the skill limits in this category. Check toggles and skill caps.",lowStyle,18,527,w-36);
+   else Add(Short(target==null&&entries.All(x=>blocked.Contains(x.R.StringId))?"ALL MELEE ATTACKS BLOCKED    /    Reset fighter to restore attacks.":message,w-36),muted,18,527,w-36);
    Add(target==null?"ON allows a move when eligible. Filters affect all pages. Presets include all weapon categories.":"NPC rules only. A block in any matching group prevents the attack.",muted,18,551,w-36);
    return root;
  }
 }
+
+
 
 
 
